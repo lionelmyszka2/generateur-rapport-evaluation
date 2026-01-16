@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Générateur de Rapport d'Évaluation à Chaud</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+        
+        .container { max-width: 800px; margin: 0 auto; }
+        
+        h1 {
+            color: white;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2.2em;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+        
+        .subtitle {
+            color: rgba(255,255,255,0.9);
+            text-align: center;
+            margin-bottom: 40px;
+            font-size: 1.1em;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        .drop-zone {
+            border: 3px dashed #667eea;
+            border-radius: 16px;
+            padding: 60px 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: #f8f9ff;
+        }
+        
+        .drop-zone:hover, .drop-zone.dragover {
+            border-color: #764ba2;
+            background: #f0f2ff;
+            transform: scale(1.02);
+        }
+        
+        .drop-zone-icon { font-size: 4em; margin-bottom: 20px; }
+        .drop-zone h2 { color: #333; margin-bottom: 10px; }
+        .drop-zone p { color: #666; }
+        
+        .hidden { display: none !important; }
+        
+        .config-section {
+            margin-top: 30px;
+            padding-top: 30px;
+            border-top: 1px solid #eee;
+        }
+        
+        .config-section h3 {
+            color: #333;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .form-row.full-width {
+            grid-template-columns: 1fr;
+        }
+        
+        .form-group { display: flex; flex-direction: column; }
+        
+        .form-group label {
+            font-weight: 600;
+            color: #444;
+            margin-bottom: 8px;
+            font-size: 0.9em;
+        }
+        
+        .form-group input {
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+        
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .form-group textarea {
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+            resize: vertical;
+            min-height: 60px;
+            font-family: inherit;
+        }
+        
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin: 25px 0;
+        }
+        
+        .stat-card {
+            background: linear-gradient(135deg, #f8f9ff 0%, #f0f2ff 100%);
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            border-left: 4px solid #667eea;
+        }
+        
+        .stat-card.green { border-left-color: #28a745; }
+        .stat-card.yellow { border-left-color: #ffc107; }
+        .stat-card.purple { border-left-color: #764ba2; }
+        
+        .stat-value { font-size: 1.8em; font-weight: bold; color: #333; }
+        .stat-label { font-size: 0.85em; color: #666; margin-top: 5px; }
+        
+        .verbatims-preview {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 20px;
+            max-height: 350px;
+            overflow-y: auto;
+            margin: 20px 0;
+        }
+        
+        .verbatims-category {
+            margin-bottom: 20px;
+        }
+        
+        .verbatims-category:last-child {
+            margin-bottom: 0;
+        }
+        
+        .verbatims-category-title {
+            font-weight: 600;
+            color: #667eea;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+            padding-bottom: 5px;
+            border-bottom: 2px solid #667eea;
+        }
+        
+        .verbatim-item {
+            background: white;
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border-left: 3px solid #667eea;
+        }
+        
+        .verbatim-item:last-child { margin-bottom: 0; }
+        .verbatim-item.intervenant { border-left-color: #28a745; }
+        .verbatim-item.final { border-left-color: #764ba2; }
+        
+        .verbatim-text { color: #444; font-style: italic; font-size: 0.95em; }
+        .verbatim-author { color: #888; font-size: 0.85em; margin-top: 5px; }
+        
+        .btn {
+            color: white;
+            border: none;
+            padding: 18px 24px;
+            font-size: 1.05em;
+            font-weight: 600;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            width: 100%;
+            margin-top: 25px;
+        }
+        
+        .btn:hover { transform: translateY(-2px); }
+        
+        .btn:disabled {
+            background: #ccc !important;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .btn-pdf {
+            background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+        }
+        .btn-pdf:hover { box-shadow: 0 10px 30px rgba(220, 53, 69, 0.4); }
+        
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+            margin-top: 15px;
+        }
+        .btn-secondary:hover { background: #e0e0e0; box-shadow: none; }
+        
+        .success-message {
+            background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%);
+            border: 1px solid #28a745;
+            border-radius: 12px;
+            padding: 25px;
+            text-align: center;
+            margin-top: 20px;
+        }
+        
+        .success-message h3 {
+            color: #155724;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        
+        .success-message p { color: #155724; }
+        
+        .file-info {
+            background: #e8f4fd;
+            border-radius: 10px;
+            padding: 15px 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .file-info-icon { font-size: 2em; }
+        .file-info-details h4 { color: #333; margin-bottom: 3px; }
+        .file-info-details p { color: #666; font-size: 0.9em; }
+        
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+        }
+        
+        @keyframes spin { to { transform: rotate(360deg); } }
+        
+        .success-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        @media (max-width: 600px) {
+            .form-row { grid-template-columns: 1fr; }
+            .stats-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📊 Générateur de Rapport</h1>
+        <p class="subtitle">Évaluations à chaud — Formation IA & Journalisme</p>
+        
+        <div class="card">
+            <div id="dropZone" class="drop-zone">
+                <div class="drop-zone-icon">📁</div>
+                <h2>Glissez votre fichier CSV ici</h2>
+                <p>ou cliquez pour sélectionner le fichier d'évaluations</p>
+                <input type="file" id="fileInput" accept=".csv" style="display: none;">
+            </div>
+            
+            <div id="configSection" class="config-section hidden">
+                <div class="file-info">
+                    <span class="file-info-icon">✅</span>
+                    <div class="file-info-details">
+                        <h4 id="fileName">Fichier chargé</h4>
+                        <p id="fileDetails">12 réponses détectées</p>
+                    </div>
+                </div>
+                
+                <h3>⚙️ Configuration du rapport</h3>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Code de la session</label>
+                        <input type="text" id="sessionCode" placeholder="Ex: 202601C">
+                    </div>
+                    <div class="form-group">
+                        <label>Nom du formateur</label>
+                        <input type="text" id="formateur" value="Lionel Myszka">
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Date des évaluations</label>
+                        <input type="text" id="dateEvaluations" placeholder="Ex: 14 janvier 2026">
+                    </div>
+                </div>
+                
+                <div class="form-row full-width">
+                    <div class="form-group">
+                        <label>Titre de la formation</label>
+                        <textarea id="titreFormation" rows="2">Utiliser les outils d'IA générative dans sa pratique du journalisme</textarea>
+                    </div>
+                </div>
+                
+                <h3 style="margin-top: 30px;">📈 Aperçu des résultats</h3>
+                
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value" id="statRepondants">-</div>
+                        <div class="stat-label">Répondants</div>
+                    </div>
+                    <div class="stat-card green">
+                        <div class="stat-value" id="statSatisfaction">-</div>
+                        <div class="stat-label">Satisfaction</div>
+                    </div>
+                    <div class="stat-card yellow">
+                        <div class="stat-value" id="statIntervenant">-</div>
+                        <div class="stat-label">Intervenant</div>
+                    </div>
+                    <div class="stat-card purple">
+                        <div class="stat-value" id="statVerbatims">-</div>
+                        <div class="stat-label">Verbatims</div>
+                    </div>
+                </div>
+                
+                <h3>💬 Tous les verbatims</h3>
+                <div class="verbatims-preview" id="verbatimsPreview"></div>
+                
+                <button class="btn btn-pdf" id="pdfBtn" onclick="generatePDF()">
+                    📕 Créer le PDF
+                </button>
+                
+                <button class="btn btn-secondary" onclick="resetApp()">
+                    ↻ Charger un autre fichier
+                </button>
+            </div>
+            
+            <div id="successPDF" class="success-message hidden">
+                <h3>✅ PDF généré avec succès !</h3>
+                <p>Le fichier PDF a été téléchargé automatiquement.</p>
+                <div class="success-buttons">
+                    <button class="btn btn-secondary" onclick="resetApp()">
+                        📁 Charger un autre fichier
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    
+    <script>
+        var evaluations = [];
+        var currentFile = null;
+        
+        var dropZone = document.getElementById('dropZone');
+        var fileInput = document.getElementById('fileInput');
+        var configSection = document.getElementById('configSection');
+        
+        dropZone.addEventListener('click', function() { fileInput.click(); });
+        fileInput.addEventListener('change', function(e) { if (e.target.files[0]) processFile(e.target.files[0]); });
+        
+        dropZone.addEventListener('dragover', function(e) { e.preventDefault(); dropZone.classList.add('dragover'); });
+        dropZone.addEventListener('dragleave', function() { dropZone.classList.remove('dragover'); });
+        dropZone.addEventListener('drop', function(e) {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            var file = e.dataTransfer.files[0];
+            if (file && file.name.endsWith('.csv')) processFile(file);
+        });
+        
+        function processFile(file) {
+            currentFile = file;
+            var reader = new FileReader();
+            reader.onload = function(e) {
+                var parsed = parseCSV(e.target.result);
+                evaluations = csvToEvaluations(parsed.data);
+                if (evaluations.length > 0) {
+                    updateUI(parsed.dateEvaluations);
+                    dropZone.classList.add('hidden');
+                    configSection.classList.remove('hidden');
+                } else {
+                    alert('Aucune évaluation trouvée dans le fichier.');
+                }
+            };
+            reader.readAsText(file);
+        }
+        
+        function parseCSV(text) {
+            var lines = [];
+            var currentLine = [], currentField = '', inQuotes = false;
+            
+            for (var i = 0; i < text.length; i++) {
+                var char = text[i], nextChar = text[i + 1];
+                if (inQuotes) {
+                    if (char === '"' && nextChar === '"') { currentField += '"'; i++; }
+                    else if (char === '"') inQuotes = false;
+                    else currentField += char;
+                } else {
+                    if (char === '"') inQuotes = true;
+                    else if (char === ',') { currentLine.push(currentField.trim()); currentField = ''; }
+                    else if (char === '
+' || (char === '
+' && nextChar === '
+')) {
+                        currentLine.push(currentField.trim());
+                        if (currentLine.some(function(f) { return f; })) lines.push(currentLine);
+                        currentLine = []; currentField = '';
+                        if (char === '
+') i++;
+                    } else currentField += char;
+                }
+            }
+            if (currentField || currentLine.length) {
+                currentLine.push(currentField.trim());
+                if (currentLine.some(function(f) { return f; })) lines.push(currentLine);
+            }
+            
+            var dateEvaluations = '';
+            if (lines.length > 1 && lines[1][0]) {
+                dateEvaluations = extractDateFromHorodateur(lines[1][0]);
+            }
+            
+            return { data: lines, dateEvaluations: dateEvaluations };
+        }
+        
+        function extractDateFromHorodateur(horodateur) {
+            var mois = {
+                '01': 'janvier', '02': 'février', '03': 'mars', '04': 'avril',
+                '05': 'mai', '06': 'juin', '07': 'juillet', '08': 'août',
+                '09': 'septembre', '10': 'octobre', '11': 'novembre', '12': 'décembre'
+            };
+            
+            var match1 = horodateur.match(/(d{4})[/-](d{2})[/-](d{2})/);
+            if (match1) {
+                var jour = parseInt(match1[3], 10);
+                var moisNom = mois[match1[2]] || match1[2];
+                var annee = match1[1];
+                return jour + ' ' + moisNom + ' ' + annee;
+            }
+            
+            var match2 = horodateur.match(/(d{2})[/-](d{2})[/-](d{4})/);
+            if (match2) {
+                var jour = parseInt(match2[1], 10);
+                var moisNom = mois[match2[2]] || match2[2];
+                var annee = match2[3];
+                return jour + ' ' + moisNom + ' ' + annee;
+            }
+            
+            return '';
+        }
+        
+        function csvToEvaluations(csvData) {
+            if (csvData.length < 2) return [];
+            var evals = [];
+            for (var i = 1; i < csvData.length; i++) {
+                var row = csvData[i];
+                if (row.length < 10) continue;
+                evals.push({
+                    horodateur: row[0] || '',
+                    prenom: (row[1] || '').trim(), nom: (row[2] || '').trim(),
+                    satisfaction: parseInt(row[3]) || 0, commentaire_formation: row[4] || '',
+                    contenu: parseInt(row[5]) || 0, note_intervenant: parseInt(row[7]) || 0,
+                    commentaire_intervenant: row[8] || '', modalites: parseInt(row[9]) || 0,
+                    competences: {
+                        concepts_ia: row[11] || '', enjeux_ia: row[12] || '',
+                        usages_journalisme: row[13] || '', outils_ia: row[14] || '',
+                        prompts: row[15] || '', detection_ia: row[16] || '', ia_frugale: row[17] || ''
+                    },
+                    remarque_competences: row[18] || '', remarques_finales: row[19] || ''
+                });
+            }
+            return evals;
+        }
+        
+        function extractSessionInfo(filename) {
+            var match = filename.match(/(d{6}[A-Z]?)/);
+            var sessionCode = match ? match[0] : '';
+            return { code: sessionCode };
+        }
+        
+        function updateUI(dateEvaluations) {
+            var sessionInfo = extractSessionInfo(currentFile.name);
+            document.getElementById('fileName').textContent = currentFile.name;
+            document.getElementById('fileDetails').textContent = evaluations.length + ' réponses détectées';
+            document.getElementById('sessionCode').value = sessionInfo.code;
+            document.getElementById('dateEvaluations').value = dateEvaluations || '';
+            
+            var n = evaluations.length;
+            var moyenneSatisfaction = (evaluations.reduce(function(s, e) { return s + e.satisfaction; }, 0) / n).toFixed(2);
+            var moyenneIntervenant = (evaluations.reduce(function(s, e) { return s + e.note_intervenant; }, 0) / n).toFixed(2);
+            var nbVerbatims = evaluations.filter(function(e) { return e.commentaire_formation || e.commentaire_intervenant || e.remarques_finales; }).length;
+            
+            document.getElementById('statRepondants').textContent = n;
+            document.getElementById('statSatisfaction').textContent = moyenneSatisfaction + '/5';
+            document.getElementById('statIntervenant').textContent = moyenneIntervenant + '/5';
+            document.getElementById('statVerbatims').textContent = nbVerbatims;
+            
+            var verbatimsDiv = document.getElementById('verbatimsPreview');
+            verbatimsDiv.innerHTML = '';
+            
+            var verbatimsFormation = evaluations.filter(function(e) { return e.commentaire_formation; });
+            if (verbatimsFormation.length > 0) {
+                var catFormation = document.createElement('div');
+                catFormation.className = 'verbatims-category';
+                catFormation.innerHTML = '<div class="verbatims-category-title">📚 Commentaires sur la formation (' + verbatimsFormation.length + ')</div>';
+                verbatimsFormation.forEach(function(e) {
+                    var div = document.createElement('div');
+                    div.className = 'verbatim-item';
+                    div.innerHTML = '<div class="verbatim-text">« ' + e.commentaire_formation + ' »</div><div class="verbatim-author">— ' + e.prenom + ' ' + e.nom + '</div>';
+                    catFormation.appendChild(div);
+                });
+                verbatimsDiv.appendChild(catFormation);
+            }
+            
+            var verbatimsIntervenant = evaluations.filter(function(e) { return e.commentaire_intervenant; });
+            if (verbatimsIntervenant.length > 0) {
+                var catIntervenant = document.createElement('div');
+                catIntervenant.className = 'verbatims-category';
+                catIntervenant.innerHTML = '<div class="verbatims-category-title">👨‍🏫 Commentaires sur l'intervenant (' + verbatimsIntervenant.length + ')</div>';
+                verbatimsIntervenant.forEach(function(e) {
+                    var div = document.createElement('div');
+                    div.className = 'verbatim-item intervenant';
+                    div.innerHTML = '<div class="verbatim-text">« ' + e.commentaire_intervenant + ' »</div><div class="verbatim-author">— ' + e.prenom + ' ' + e.nom + '</div>';
+                    catIntervenant.appendChild(div);
+                });
+                verbatimsDiv.appendChild(catIntervenant);
+            }
+            
+            var verbatimsFinal = evaluations.filter(function(e) { return e.remarques_finales; });
+            if (verbatimsFinal.length > 0) {
+                var catFinal = document.createElement('div');
+                catFinal.className = 'verbatims-category';
+                catFinal.innerHTML = '<div class="verbatims-category-title">💬 Remarques finales (' + verbatimsFinal.length + ')</div>';
+                verbatimsFinal.forEach(function(e) {
+                    var div = document.createElement('div');
+                    div.className = 'verbatim-item final';
+                    div.innerHTML = '<div class="verbatim-text">« ' + e.remarques_finales + ' »</div><div class="verbatim-author">— ' + e.prenom + ' ' + e.nom + '</div>';
+                    catFinal.appendChild(div);
+                });
+                verbatimsDiv.appendChild(catFinal);
+            }
+        }
+        
+        function resetApp() {
+            evaluations = []; currentFile = null;
+            document.getElementById('fileInput').value = '';
+            dropZone.classList.remove('hidden');
+            configSection.classList.add('hidden');
+            document.getElementById('successPDF').classList.add('hidden');
+        }
+        
+        function getReportData() {
+            return {
+                sessionCode: document.getElementById('sessionCode').value || 'XXXXXX',
+                formateur: document.getElementById('formateur').value || 'Formateur',
+                dateEvaluations: document.getElementById('dateEvaluations').value || '',
+                titreFormation: document.getElementById('titreFormation').value || 'Formation',
+                evaluations: evaluations
+            };
+        }
+        
+        function removeEmojis(text) {
+            return text.replace(/[😀-🙏]|[🌀-🗿]|[🚀-🛿]|[🇠-🇿]|[☀-⛿]|[✀-➿]|[︀-️]|[🤀-🧿]|[🨀-🩯]|[🩰-🫿]|[⌚-⌛]|[⏩-⏳]|[⏸-⏺]|[▪-▫]|[▶]|[◀]|[◻-◾]|[☔-☕]|[♈-♓]|[♿]|[⚓]|[⚡]|[⚪-⚫]|[⚽-⚾]|[⛄-⛅]|[⛎]|[⛔]|[⛪]|[⛲-⛳]|[⛵]|[⛺]|[⛽]|[✂]|[✅]|[✈-✍]|[✏]|[✒]|[✔]|[✖]|[✝]|[✡]|[✨]|[✳-✴]|[❄]|[❇]|[❌]|[❎]|[❓-❕]|[❗]|[❣-❤]|[➕-➗]|[➡]|[➰]|[➿]|[⤴-⤵]|[⬅-⬇]|[⬛-⬜]|[⭐]|[⭕]|[〰]|[〽]|[㊗]|[㊙]/gu, '').trim();
+        }
+        
+        function generatePDF() {
+            var btn = document.getElementById('pdfBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="loading"></span> Génération...';
+            
+            setTimeout(function() {
+                try {
+                    if (typeof window.jspdf === 'undefined') {
+                        throw new Error('La bibliothèque PDF n'est pas chargée. Rechargez la page.');
+                    }
+                    
+                    var jsPDF = window.jspdf.jsPDF;
+                    var data = getReportData();
+                    var evals = data.evaluations;
+                    var n = evals.length;
+                    
+                    var moyenneSatisfaction = (evals.reduce(function(s, e) { return s + e.satisfaction; }, 0) / n).toFixed(2);
+                    var moyenneContenu = (evals.reduce(function(s, e) { return s + e.contenu; }, 0) / n).toFixed(2);
+                    var moyenneIntervenant = (evals.reduce(function(s, e) { return s + e.note_intervenant; }, 0) / n).toFixed(2);
+                    var moyenneModalites = (evals.reduce(function(s, e) { return s + e.modalites; }, 0) / n).toFixed(2);
+                    
+                    var doc = new jsPDF();
+                    var y = 20;
+                    var marginLeft = 20, pageWidth = 210, contentWidth = pageWidth - 2 * marginLeft;
+                    
+                    function checkNewPage(neededSpace) {
+                        if (y + (neededSpace || 30) > 280) { doc.addPage(); y = 20; }
+                    }
+                    
+                    doc.setFontSize(20);
+                    doc.setFont('helvetica', 'bold');
+                    doc.setTextColor(30, 58, 95);
+                    doc.text("RAPPORT D'ÉVALUATION À CHAUD", pageWidth / 2, y, { align: 'center' });
+                    y += 12;
+                    
+                    doc.setFontSize(11);
+                    doc.setFont('helvetica', 'italic');
+                    doc.setTextColor(80, 80, 80);
+                    
+                    var titreLines = doc.splitTextToSize('Formation : ' + data.titreFormation, contentWidth);
+                    doc.text(titreLines, pageWidth / 2, y, { align: 'center' });
+                    y += titreLines.length * 6;
+                    
+                    doc.text('Session ' + data.sessionCode + ' - Évaluations du ' + data.dateEvaluations, pageWidth / 2, y, { align: 'center' });
+                    y += 7;
+                    doc.setFont('helvetica', 'bold');
+                    doc.text('Intervenant : ' + data.formateur, pageWidth / 2, y, { align: 'center' });
+                    y += 15;
+                    
+                    doc.setDrawColor(200, 200, 200);
+                    doc.line(marginLeft, y, pageWidth - marginLeft, y);
+                    y += 10;
+                    
+                    doc.setFontSize(14);
+                    doc.setFont('helvetica', 'bold');
+                    doc.setTextColor(30, 58, 95);
+                    doc.text("1. SYNTHÈSE GLOBALE", marginLeft, y);
+                    y += 10;
+                    
+                    doc.setFontSize(11);
+                    doc.setFont('helvetica', 'normal');
+                    doc.setTextColor(0, 0, 0);
+                    doc.text('Nombre de répondants : ' + n + ' participants', marginLeft, y);
+                    y += 10;
+                    
+                    var tableData = [
+                        ['Satisfaction globale', moyenneSatisfaction, '/ 5'],
+                        ['Contenu de la formation', moyenneContenu, '/ 5'],
+                        ["Évaluation de l'intervenant", moyenneIntervenant, '/ 5'],
+                        ["Modalités d'accès", moyenneModalites, '/ 5']
+                    ];
+                    
+                    doc.setFillColor(30, 58, 95);
+                    doc.rect(marginLeft, y, contentWidth, 8, 'F');
+                    doc.setTextColor(255, 255, 255);
+                    doc.setFont('helvetica', 'bold');
+                    doc.setFontSize(10);
+                    doc.text('Critère', marginLeft + 5, y + 5.5);
+                    doc.text('Moyenne', marginLeft + 110, y + 5.5);
+                    doc.text('Sur 5', marginLeft + 150, y + 5.5);
+                    y += 8;
+                    
+                    doc.setTextColor(0, 0, 0);
+                    doc.setFont('helvetica', 'normal');
+                    tableData.forEach(function(row) {
+                        var fillColor = parseFloat(row[1]) >= 4.5 ? [212, 237, 218] : [255, 243, 205];
+                        doc.setFillColor(fillColor[0], fillColor[1], fillColor[2]);
+                        doc.rect(marginLeft, y, contentWidth, 8, 'F');
+                        doc.setDrawColor(200, 200, 200);
+                        doc.rect(marginLeft, y, contentWidth, 8, 'S');
+                        doc.text(row[0], marginLeft + 5, y + 5.5);
+                        doc.setFont('helvetica', 'bold');
+                        doc.text(row[1], marginLeft + 115, y + 5.5);
+                        doc.setFont('helvetica', 'normal');
+                        doc.text(row[2], marginLeft + 152, y + 5.5);
+                        y += 8;
+                    });
+                    y += 10;
+                    
+                    checkNewPage(40);
+                    doc.setFontSize(14);
+                    doc.setFont('helvetica', 'bold');
+                    doc.setTextColor(30, 58, 95);
+                    doc.text("2. VERBATIMS - COMMENTAIRES SUR LA FORMATION", marginLeft, y);
+                    y += 10;
+                    
+                    doc.setFontSize(10);
+                    doc.setTextColor(0, 0, 0);
+                    evals.filter(function(e) { return e.commentaire_formation; }).forEach(function(e) {
+                        checkNewPage(20);
+                        doc.setFont('helvetica', 'italic');
+                        var cleanText = removeEmojis(e.commentaire_formation);
+                        var lines = doc.splitTextToSize('« ' + cleanText + ' »', contentWidth - 10);
+                        doc.text(lines, marginLeft + 5, y);
+                        y += lines.length * 5;
+                        doc.setFont('helvetica', 'normal');
+                        doc.setTextColor(120, 120, 120);
+                        doc.text('— ' + e.prenom + ' ' + e.nom, marginLeft + 10, y);
+                        doc.setTextColor(0, 0, 0);
+                        y += 8;
+                    });
+                    y += 5;
+                    
+                    checkNewPage(40);
+                    doc.setFontSize(14);
+                    doc.setFont('helvetica', 'bold');
+                    doc.setTextColor(30, 58, 95);
+                    doc.text("3. VERBATIMS - COMMENTAIRES SUR L'INTERVENANT", marginLeft, y);
+                    y += 10;
+                    
+                    doc.setFontSize(10);
+                    doc.setTextColor(0, 0, 0);
+                    evals.filter(function(e) { return e.commentaire_intervenant; }).forEach(function(e) {
+                        checkNewPage(20);
+                        doc.setFont('helvetica', 'italic');
+                        var cleanText = removeEmojis(e.commentaire_intervenant);
+                        var lines = doc.splitTextToSize('« ' + cleanText + ' »', contentWidth - 10);
+                        doc.text(lines, marginLeft + 5, y);
+                        y += lines.length * 5;
+                        doc.setFont('helvetica', 'normal');
+                        doc.setTextColor(120, 120, 120);
+                        doc.text('— ' + e.prenom + ' ' + e.nom, marginLeft + 10, y);
+                        doc.setTextColor(0, 0, 0);
+                        y += 8;
+                    });
+                    y += 5;
+                    
+                    checkNewPage(80);
+                    doc.setFontSize(14);
+                    doc.setFont('helvetica', 'bold');
+                    doc.setTextColor(30, 58, 95);
+                    doc.text("4. AUTO-ÉVALUATION DES COMPÉTENCES", marginLeft, y);
+                    y += 10;
+                    
+                    var competencesList = [
+                        { key: 'concepts_ia', label: "Définir les concepts relatifs à l'IA" },
+                        { key: 'enjeux_ia', label: "Cerner les enjeux de l'IA générative" },
+                        { key: 'usages_journalisme', label: "Identifier les usages dans le journalisme" },
+                        { key: 'outils_ia', label: "Distinguer les outils d'IA générative" },
+                        { key: 'prompts', label: "Rédiger des prompts efficaces" },
+                        { key: 'detection_ia', label: "Identifier du contenu généré par IA" },
+                        { key: 'ia_frugale', label: "Utiliser l'IA de manière frugale" }
+                    ];
+                    
+                    function countCompetence(key) {
+                        var acquis = 0, enCours = 0, nonAcquis = 0;
+                        evals.forEach(function(e) {
+                            var val = e.competences[key];
+                            if (val === 'Acquis') acquis++;
+                            else if (val === "En cours d'acquisition") enCours++;
+                            else if (val && val.indexOf('Non') !== -1) nonAcquis++;
+                        });
+                        return { acquis: acquis, enCours: enCours, nonAcquis: nonAcquis };
+                    }
+                    
+                    var colWidths = [90, 25, 30, 25];
+                    doc.setFillColor(30, 58, 95);
+                    doc.rect(marginLeft, y, contentWidth, 8, 'F');
+                    doc.setTextColor(255, 255, 255);
+                    doc.setFont('helvetica', 'bold');
+                    doc.setFontSize(9);
+                    doc.text('Compétence', marginLeft + 5, y + 5.5);
+                    doc.text('Acquis', marginLeft + colWidths[0] + 5, y + 5.5);
+                    doc.text('En cours', marginLeft + colWidths[0] + colWidths[1] + 5, y + 5.5);
+                    doc.text('Non acq.', marginLeft + colWidths[0] + colWidths[1] + colWidths[2] + 3, y + 5.5);
+                    y += 8;
+                    
+                    doc.setTextColor(0, 0, 0);
+                    doc.setFont('helvetica', 'normal');
+                    doc.setFontSize(9);
+                    
+                    competencesList.forEach(function(comp, index) {
+                        var counts = countCompetence(comp.key);
+                        var rowColor = index % 2 === 0 ? [248, 249, 250] : [255, 255, 255];
+                        
+                        doc.setFillColor(rowColor[0], rowColor[1], rowColor[2]);
+                        doc.rect(marginLeft, y, contentWidth, 8, 'F');
+                        doc.setDrawColor(200, 200, 200);
+                        doc.rect(marginLeft, y, contentWidth, 8, 'S');
+                        
+                        doc.line(marginLeft + colWidths[0], y, marginLeft + colWidths[0], y + 8);
+                        doc.line(marginLeft + colWidths[0] + colWidths[1], y, marginLeft + colWidths[0] + colWidths[1], y + 8);
+                        doc.line(marginLeft + colWidths[0] + colWidths[1] + colWidths[2], y, marginLeft + colWidths[0] + colWidths[1] + colWidths[2], y + 8);
+                        
+                        doc.text(comp.label, marginLeft + 3, y + 5.5);
+                        
+                        doc.setTextColor(40, 167, 69);
+                        doc.setFont('helvetica', 'bold');
+                        doc.text(String(counts.acquis), marginLeft + colWidths[0] + 12, y + 5.5);
+                        
+                        doc.setTextColor(255, 193, 7);
+                        doc.text(String(counts.enCours), marginLeft + colWidths[0] + colWidths[1] + 15, y + 5.5);
+                        
+                        if (counts.nonAcquis > 0) {
+                            doc.setTextColor(220, 53, 69);
+                        } else {
+                            doc.setTextColor(100, 100, 100);
+                        }
+                        doc.text(String(counts.nonAcquis), marginLeft + colWidths[0] + colWidths[1] + colWidths[2] + 10, y + 5.5);
+                        
+                        doc.setTextColor(0, 0, 0);
+                        doc.setFont('helvetica', 'normal');
+                        y += 8;
+                    });
+                    y += 10;
+                    
+                    var remarquesFinales = evals.filter(function(e) { return e.remarques_finales; });
+                    if (remarquesFinales.length > 0) {
+                        checkNewPage(40);
+                        doc.setFontSize(14);
+                        doc.setFont('helvetica', 'bold');
+                        doc.setTextColor(30, 58, 95);
+                        doc.text("5. REMARQUES ET SUGGESTIONS FINALES", marginLeft, y);
+                        y += 10;
+                        
+                        doc.setFontSize(10);
+                        doc.setTextColor(0, 0, 0);
+                        remarquesFinales.forEach(function(e) {
+                            checkNewPage(20);
+                            doc.setFont('helvetica', 'italic');
+                            var cleanText = removeEmojis(e.remarques_finales);
+                            var lines = doc.splitTextToSize('« ' + cleanText + ' »', contentWidth - 10);
+                            doc.text(lines, marginLeft + 5, y);
+                            y += lines.length * 5;
+                            doc.setFont('helvetica', 'normal');
+                            doc.setTextColor(120, 120, 120);
+                            doc.text('— ' + e.prenom + ' ' + e.nom, marginLeft + 10, y);
+                            doc.setTextColor(0, 0, 0);
+                            y += 8;
+                        });
+                        y += 5;
+                    }
+                    
+                    checkNewPage(40);
+                    doc.setFontSize(14);
+                    doc.setFont('helvetica', 'bold');
+                    doc.setTextColor(30, 58, 95);
+                    doc.text("6. CONCLUSION", marginLeft, y);
+                    y += 10;
+                    
+                    doc.setFontSize(10);
+                    doc.setFont('helvetica', 'normal');
+                    doc.setTextColor(0, 0, 0);
+                    var appreciation = parseFloat(moyenneSatisfaction) >= 4.5 ? 'très positives' : 'positives';
+                    var conclusionText = 'Cette session de formation a reçu des évaluations ' + appreciation + ' de la part des ' + n + ' participants. Avec une moyenne de satisfaction globale de ' + moyenneSatisfaction + '/5 et une note de ' + moyenneIntervenant + '/5 pour l'intervenant, les retours témoignent d'une formation appréciée tant sur le fond que sur la forme.';
+                    doc.text(doc.splitTextToSize(conclusionText, contentWidth), marginLeft, y);
+                    
+                    doc.save('Rapport_Evaluation_' + data.sessionCode + '.pdf');
+                    
+                    configSection.classList.add('hidden');
+                    document.getElementById('successPDF').classList.remove('hidden');
+                    
+                } catch (error) {
+                    console.error(error);
+                    alert('Erreur lors de la génération du PDF: ' + error.message);
+                }
+                
+                btn.disabled = false;
+                btn.innerHTML = '📕 Créer le PDF';
+            }, 100);
+        }
+    </script>
+</body>
+</html>
